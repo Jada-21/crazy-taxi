@@ -24,13 +24,13 @@ class YoloSub(Node):
 
     def image_callback(self, msg):
         frame = self.bridge.imgmsg_to_cv2(msg.image, desired_encoding='bgr8')
-        result = self.model(frame, imgsz=320, conf=0.4, verbose=False)[0]
+        result = self.model(frame, imgsz=640, conf=0.4, verbose=False)[0]
         labels = [self.model.names[int(c)] for c in result.boxes.cls]
 
         if labels:
             self.get_logger().info(f'Frame {msg.frame_id} - Detected: {labels}')
             self.count += 1
-            if self.count % 10 == 0:
+            if self.count % 1 == 0:
                 cv2.imwrite(f'{SAVE_DIR}/det_{self.count}.jpg', result.plot())
 
         if 'human' in labels:
