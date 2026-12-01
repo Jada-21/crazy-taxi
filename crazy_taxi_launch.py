@@ -12,6 +12,8 @@ def generate_launch_description():
     return LaunchDescription([
         # Set run_camera:=false on a machine with no Pi/camera
         DeclareLaunchArgument('run_camera', default_value='true'),
+        # Set run_yolo:=false on the Pi if inference runs on another machine
+        DeclareLaunchArgument('run_yolo', default_value='true'),
 
         # Partner's camera publisher
         ExecuteProcess(
@@ -26,5 +28,6 @@ def generate_launch_description():
             cmd=['python3', '-u', os.path.join(REPO_DIR, 'yolo_sub.py')],
             name='yolo_sub_node',
             output='screen',
+            condition=IfCondition(LaunchConfiguration('run_yolo')),
         ),
     ])
