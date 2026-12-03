@@ -11,6 +11,12 @@ MODEL_PATH = os.path.expanduser(
     'newtrain-20261127T155256Z-1-001/newtrain/weights/best.pt')
 SAVE_DIR = os.path.expanduser('~/detections')
 
+CLASS_CONF = {
+    'bus': 0.2,
+    'semi': 0.25,
+    'human': 0.4,
+}
+
 
 class YoloSub(Node):
     def __init__(self):
@@ -24,18 +30,28 @@ class YoloSub(Node):
 
     def image_callback(self, msg):
         frame = self.bridge.imgmsg_to_cv2(msg.image, desired_encoding='bgr8')
-        result = self.model(frame, imgsz=640, conf=0.4, verbose=False)[0]
-        labels = [self.model.names[int(c)] for c in result.boxes.cls]
+        result = self.model(frame, imgsz=640, conf=min(CLASS_CONF.values()), verbose=False)[0]
+
+        labels = []
+        keep_indices = []
+        for i, box in enumerate(result.boxes):
+            name = self.model.names[int(box.cls[0])]
+            score = float(box.conf[0])
+            if score >= CLASS_CONF.get(name, 0.4):
+                labels.append(f'{name} ({score:.2f})')
+                keep_indices.append(i)
 
         if labels:
             self.get_logger().info(f'Frame {msg.frame_id} - Detected: {labels}')
             self.count += 1
             if self.count % 1 == 0:
+                result.boxes = result.boxes[keep_indices]
                 cv2.imwrite(f'{SAVE_DIR}/det_{self.count}.jpg', result.plot())
 
-        if 'human' in labels:
+        detected_names = [l.split(' ')[0] for l in labels]
+        if 'human' in detected_names:
             pass  # TODO: stop
-        elif 'bus' in labels or 'semi' in labels:
+        elif 'bus' in detected_names or 'semi' in detected_names:
             pass  # TODO: slow/turn
 
 
