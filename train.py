@@ -1,6 +1,6 @@
 from ultralytics import YOLO
 
-model = YOLO("yolo26n.pt")   # if this won't download, change to "yolo11n.pt"
+model = YOLO("yolo26n.pt") 
 results = model.train(
     data="yolo_10/dataset.yaml",
     epochs=100,
